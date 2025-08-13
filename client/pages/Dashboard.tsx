@@ -17,6 +17,7 @@ export default function Dashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isCloudEnvironment, setIsCloudEnvironment] = useState(false);
+  const [nextRefresh, setNextRefresh] = useState<number>(30);
 
   // Check if running in cloud environment
   useEffect(() => {
@@ -31,7 +32,10 @@ export default function Dashboard() {
   // Load unit statuses from API
   useEffect(() => {
     const loadUnitStatuses = async () => {
-      setIsLoading(true);
+      // Only show loading spinner on initial load
+      if (unitStatuses.length === 0) {
+        setIsLoading(true);
+      }
       setError(null);
 
       try {
@@ -65,16 +69,42 @@ export default function Dashboard() {
       }
     };
 
+    // Initial load
     loadUnitStatuses();
+
+    // Set up auto-refresh every 30 seconds for real-time updates
+    const refreshInterval = setInterval(() => {
+      loadUnitStatuses();
+      setNextRefresh(30); // Reset countdown
+    }, 30000);
+
+    // Cleanup interval on component unmount
+    return () => clearInterval(refreshInterval);
+  }, []);
+
+  // Countdown timer for next refresh
+  useEffect(() => {
+    const countdownInterval = setInterval(() => {
+      setNextRefresh(prev => prev > 0 ? prev - 1 : 30);
+    }, 1000);
+
+    return () => clearInterval(countdownInterval);
   }, []);
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">
-          Mooring Equipment Performance Overview
-        </p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+            <p className="text-muted-foreground">
+              Mooring Equipment Performance Overview
+            </p>
+          </div>
+          <div className="text-sm text-muted-foreground">
+            Next refresh in: {Math.floor(nextRefresh / 60)}:{(nextRefresh % 60).toString().padStart(2, '0')}
+          </div>
+        </div>
       </div>
 
       {/* Cloud Environment Information */}

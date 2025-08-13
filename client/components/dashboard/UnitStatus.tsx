@@ -130,6 +130,7 @@ export default function UnitStatus({ unitName, status, lastUpdate, currentState 
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted-foreground">Real-time State</span>
           <div className="flex items-center space-x-2">
+            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Live data" />
             <StateIcon className={`h-3 w-3 ${stateConfig.color}`} />
             <Badge variant={stateConfig.badgeVariant} className="text-xs">
               {stateConfig.label}

@@ -120,6 +120,7 @@ class ApiService {
     unit_id: string;
     period: string;
     kpis: UnitKPIs;
+    raw_data: any[];
     timestamp: string;
   }> {
     return this.fetchWithErrorHandling(`/units/${unitId}/kpis?period=${period}`);
@@ -169,6 +170,23 @@ class ApiService {
     } catch {
       return false;
     }
+  }
+
+  // Debug method to check unit data availability
+  async debugUnitData(unitId: string): Promise<{
+    unit_id: number;
+    asset_id: number;
+    kpi_data: any[];
+    alarm_data: any[];
+    available_assets: any[];
+    timestamp: string;
+  }> {
+    return this.fetchWithErrorHandling(`/debug/unit/${unitId}`);
+  }
+
+  // Debug method to test KPI trends query
+  async debugKPITrendsTest(unitId: string): Promise<any> {
+    return this.fetchWithErrorHandling(`/debug/kpi-trends-test/${unitId}`);
   }
 }
 

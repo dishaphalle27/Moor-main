@@ -36,6 +36,13 @@ export default function UnitPerformanceMetrics({ unitId, timePeriod = "7D" }: Un
         const response = await apiService.getUnitKPIs(unitId, timePeriod);
         const kpis = response.kpis;
 
+        // Check if we actually got any data
+        const hasData = kpis.utilization > 0 || kpis.availability > 0 || kpis.mtbf > 0;
+
+        if (!hasData && response.raw_data && response.raw_data.length === 0) {
+          setError(`No KPI data found in database for Unit ${unitId}. This unit may not have any recorded performance metrics.`);
+        }
+
         const metricsData = {
           utilization: { current: kpis.utilization || 0, previous: 0, unit: "%", target: 85 },
           availability: { current: kpis.availability || 0, previous: 0, unit: "%", target: 95 },
@@ -46,7 +53,7 @@ export default function UnitPerformanceMetrics({ unitId, timePeriod = "7D" }: Un
       } catch (error) {
         console.error('Failed to load KPIs:', error);
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        setError(errorMessage);
+        setError(`Failed to load KPIs for Unit ${unitId}: ${errorMessage}`);
       } finally {
         setIsLoading(false);
       }

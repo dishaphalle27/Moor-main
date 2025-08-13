@@ -38,7 +38,7 @@ export default function UnitKPIGraphs({ unitId }: UnitKPIGraphsProps) {
         } else {
           // No real data available from MySQL
           setChartData([]);
-          setError("No KPI data found in MySQL database for the selected period and metric.");
+          setError(`No ${selectedMetric} trend data found for Unit ${unitId} in the selected time period. Try a different metric or time period.`);
         }
       } catch (error) {
         console.error('Failed to load KPI trends:', error);
@@ -62,7 +62,7 @@ export default function UnitKPIGraphs({ unitId }: UnitKPIGraphsProps) {
   const periodOptions = [
     { value: "1D", label: "1 Day" },
     { value: "7D", label: "7 Days" },
-    { value: "1M", label: "1 Month" },
+    
   ];
 
   const currentMetric = metricOptions.find(m => m.value === selectedMetric);

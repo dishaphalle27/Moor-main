@@ -497,30 +497,41 @@ def get_unit_status(unit_id):
         11: 'parked'
     }
 
-    # Query the most recent state data from tagid = 1 (assuming this is the main state tag)
-    # Convert millisecond timestamp to seconds for comparison
+    # Simple approach: For now, both units will use tagid = 1 since we know that has data
+    # We can expand this later when we know what other tag IDs exist
+    target_tagid = 1  # Use tagid 1 for all units for now
+
+    # Query the most recent state data from tagid = 1
     ignition_query = """
     SELECT
-        d.tagid,
-        d.t_stamp,
-        d.intvalue,
-        d.floatvalue
-    FROM (
-        SELECT tagid, intvalue, floatvalue, t_stamp
-        FROM sqlt_data_1_2025_08
-        WHERE tagid = 1
-          AND t_stamp >= (UNIX_TIMESTAMP(NOW() - INTERVAL 1 HOUR) * 1000)
-        UNION ALL
-        SELECT tagid, intvalue, floatvalue, t_stamp
-        FROM sqlt_data_1_2025_07
-        WHERE tagid = 1
-          AND t_stamp >= (UNIX_TIMESTAMP(NOW() - INTERVAL 1 HOUR) * 1000)
-    ) AS d
-    ORDER BY d.t_stamp DESC
+        tagid,
+        t_stamp,
+        intvalue,
+        floatvalue
+    FROM sqlt_data_1_2025_08
+    WHERE tagid = %s
+      AND t_stamp >= (UNIX_TIMESTAMP(NOW() - INTERVAL 1 HOUR) * 1000)
+    ORDER BY t_stamp DESC
     LIMIT 10
     """
 
-    ignition_result = query_mysql("ignitiondb", ignition_query)
+    ignition_result = query_mysql("ignitiondb", ignition_query, (target_tagid,))
+
+    # If no recent data, try to get any data from this tag
+    if not ignition_result or (isinstance(ignition_result, dict) and "error" in ignition_result) or len(ignition_result) == 0:
+        fallback_query = """
+        SELECT
+            tagid,
+            t_stamp,
+            intvalue,
+            floatvalue
+        FROM sqlt_data_1_2025_08
+        WHERE tagid = %s
+        ORDER BY t_stamp DESC
+        LIMIT 5
+        """
+
+        ignition_result = query_mysql("ignitiondb", fallback_query, (target_tagid,))
 
     # Default values
     current_state = 'unknown'
@@ -561,17 +572,21 @@ def get_unit_status(unit_id):
             last_update_time = datetime.fromtimestamp(int(last_update_timestamp) / 1000)
             time_diff = datetime.now() - last_update_time
 
+            # Always show the actual timestamp along with relative time
+            formatted_time = last_update_time.strftime('%H:%M:%S')
+            formatted_date = last_update_time.strftime('%Y-%m-%d')
+
             if time_diff.total_seconds() < 60:
-                last_update = 'Just now'
+                last_update = f'{formatted_time}'
             elif time_diff.total_seconds() < 3600:
                 minutes = int(time_diff.total_seconds() // 60)
-                last_update = f'{minutes} minutes ago'
+                last_update = f'{formatted_time} ({minutes}m ago)'
             elif time_diff.total_seconds() < 86400:
                 hours = int(time_diff.total_seconds() // 3600)
-                last_update = f'{hours} hours ago'
+                last_update = f'{formatted_time} ({hours}h ago)'
             else:
                 days = int(time_diff.total_seconds() // 86400)
-                last_update = f'{days} days ago'
+                last_update = f'{formatted_date} {formatted_time} ({days}d ago)'
         except Exception as e:
             last_update = f'Error: {str(e)}'
 
@@ -590,12 +605,16 @@ def get_unit_status(unit_id):
         "status": status_data,
         "timestamp": datetime.now().isoformat(),
         "debug_info": {
-            "query_executed": "tagid = 1 from sqlt_data tables",
+            "query_executed": f"tagid = {target_tagid} from sqlt_data_1_2025_08",
+            "unit_id": unit_id,
+            "target_tagid": target_tagid,
             "latest_intvalue": ignition_result[0].get('intvalue') if ignition_result and not isinstance(ignition_result, dict) and len(ignition_result) > 0 else None,
             "mapped_state": current_state,
             "last_timestamp_ms": last_update_timestamp,
             "recent_values": debug_values,
-            "state_mapping": state_mapping
+            "state_mapping": state_mapping,
+            "has_data": ignition_result is not None and not isinstance(ignition_result, dict) and len(ignition_result) > 0,
+            "raw_result": ignition_result if isinstance(ignition_result, dict) else f"Found {len(ignition_result) if ignition_result else 0} records"
         }
     })
 
@@ -810,6 +829,32 @@ def list_tables(database):
     return jsonify({
         "database": database,
         "tables": result
+    })
+
+# Debug endpoint to check what tag IDs have recent data
+@app.route('/api/debug/ignition/available-data', methods=['GET'])
+def debug_available_ignition_data():
+    """Debug endpoint to see what tag IDs have recent data"""
+
+    # Check what tag IDs have data in the last hour
+    data_query = """
+    SELECT
+        tagid,
+        COUNT(*) as record_count,
+        MIN(intvalue) as min_intvalue,
+        MAX(intvalue) as max_intvalue,
+        MAX(t_stamp) as latest_timestamp
+    FROM sqlt_data_1_2025_08
+    WHERE t_stamp >= (UNIX_TIMESTAMP(NOW() - INTERVAL 1 HOUR) * 1000)
+    GROUP BY tagid
+    ORDER BY tagid
+    """
+
+    result = query_mysql("ignitiondb", data_query)
+
+    return jsonify({
+        "available_tag_data": result if not isinstance(result, dict) else [],
+        "timestamp": datetime.now().isoformat()
     })
 
 # Debug endpoint to check Ignition database and find unit-related tags
