@@ -12,8 +12,9 @@ export default function AlarmStats({ alarms }: AlarmStatsProps) {
   const acknowledgedAlarms = alarms.filter(alarm => alarm.status === "Acknowledged").length;
   const clearedAlarms = alarms.filter(alarm => alarm.status === "Cleared").length;
   
-  const criticalAlarms = alarms.filter(alarm => alarm.severity === "CRITICAL" && alarm.status === "Active").length;
-  const warningAlarms = alarms.filter(alarm => alarm.severity === "WARNING" && alarm.status === "Active").length;
+  const criticalAlarms = alarms.filter(alarm => alarm.severity === 4 && alarm.status === "Active").length;
+  const highAlarms = alarms.filter(alarm => alarm.severity === 3 && alarm.status === "Active").length;
+  const mediumAlarms = alarms.filter(alarm => alarm.severity === 2 && alarm.status === "Active").length;
   
   const stats = [
     {
@@ -22,7 +23,7 @@ export default function AlarmStats({ alarms }: AlarmStatsProps) {
       icon: AlertTriangle,
       color: "text-destructive",
       bgColor: "bg-destructive/10",
-      description: `${criticalAlarms} critical, ${warningAlarms} warning`,
+      description: `${criticalAlarms} critical, ${highAlarms} high, ${mediumAlarms} medium`,
     },
     {
       title: "Acknowledged",

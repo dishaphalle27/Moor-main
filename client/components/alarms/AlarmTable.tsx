@@ -11,7 +11,7 @@ export interface Alarm {
   unit: string;
   type: string;
   description: string;
-  severity: "CRITICAL" | "WARNING" | "INFO";
+  severity: 0 | 1 | 2 | 3 | 4; // 0-diagnostic, 1-low, 2-medium, 3-high, 4-critical
   timestamp: string;
   duration: string;
   status: "Active" | "Acknowledged" | "Cleared";
@@ -27,14 +27,29 @@ interface AlarmTableProps {
 
 const getSeverityColor = (severity: Alarm["severity"]) => {
   switch (severity) {
-    case "CRITICAL":
+    case 4: // critical
       return "bg-destructive text-destructive-foreground";
-    case "WARNING":
+    case 3: // high
       return "bg-warning text-warning-foreground";
-    case "INFO":
+    case 2: // medium
       return "bg-info text-info-foreground";
+    case 1: // low
+      return "bg-muted text-muted-foreground";
+    case 0: // diagnostic
+      return "bg-secondary text-secondary-foreground";
     default:
       return "bg-muted text-muted-foreground";
+  }
+};
+
+const getSeverityLabel = (severity: Alarm["severity"]) => {
+  switch (severity) {
+    case 4: return "4-Critical";
+    case 3: return "3-High";
+    case 2: return "2-Medium";
+    case 1: return "1-Low";
+    case 0: return "0-Diagnostic";
+    default: return "Unknown";
   }
 };
 
@@ -136,7 +151,7 @@ export default function AlarmTable({ alarms, onAcknowledge, onViewDetails }: Ala
             <tbody>
               {alarms.map((alarm, index) => (
                 <tr
-                  key={alarm.id}
+                  key={`alarm-${index}-${alarm.id}-${alarm.timestamp || Date.now()}`}
                   className={cn(
                     "border-b border-border hover:bg-muted/30 transition-colors",
                     index === alarms.length - 1 && "border-b-0",
@@ -169,7 +184,7 @@ export default function AlarmTable({ alarms, onAcknowledge, onViewDetails }: Ala
                         getSeverityColor(alarm.severity)
                       )}
                     >
-                      {alarm.severity}
+                      {getSeverityLabel(alarm.severity)}
                     </Badge>
                   </td>
                   <td className="py-3 px-4 text-sm font-mono">{alarm.timestamp}</td>

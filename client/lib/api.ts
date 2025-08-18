@@ -14,7 +14,7 @@ export interface Alarm {
   unit: string;
   type: string;
   description: string;
-  severity: 'CRITICAL' | 'WARNING' | 'INFO';
+  severity: 0 | 1 | 2 | 3 | 4; // 0-diagnostic, 1-low, 2-medium, 3-high, 4-critical
   timestamp: string;
   duration: string;
   status: 'Active' | 'Acknowledged' | 'Cleared';

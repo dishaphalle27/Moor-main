@@ -74,9 +74,10 @@ export default function Alarms() {
     }
   }, [filters, isBackendAvailable]);
 
-  // Filter alarms based on current filters (for mock data)
+  // Apply client-side filtering for all filter types
   const filteredAlarms = useMemo(() => {
     return alarms.filter((alarm) => {
+      // Search filter
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
         const matchesSearch =
@@ -85,6 +86,62 @@ export default function Alarms() {
           alarm.description.toLowerCase().includes(searchLower);
         if (!matchesSearch) return false;
       }
+
+      // Severity filter
+      if (filters.severity !== "all") {
+        if (alarm.severity.toString() !== filters.severity) return false;
+      }
+
+      // Unit filter
+      if (filters.unit !== "all") {
+        const unitMap: Record<string, string> = {
+          "alpha": "MoorUnit1",
+          "beta": "MoorUnit2"
+        };
+        const expectedUnit = unitMap[filters.unit] || filters.unit;
+        if (alarm.unit !== expectedUnit) return false;
+      }
+
+      // Status filter
+      if (filters.status !== "all") {
+        const statusMap: Record<string, string> = {
+          "active": "Active",
+          "acknowledged": "Acknowledged",
+          "cleared": "Cleared"
+        };
+        const expectedStatus = statusMap[filters.status] || filters.status;
+        if (alarm.status !== expectedStatus) return false;
+      }
+
+      // Date range filter
+      if (filters.dateRange !== "all") {
+        const now = new Date();
+        const alarmDate = new Date(alarm.timestamp);
+
+        let dateThreshold: Date;
+        switch (filters.dateRange) {
+          case "today":
+            dateThreshold = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            break;
+          case "week":
+            dateThreshold = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+            break;
+          case "month":
+            dateThreshold = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+            break;
+          case "quarter":
+            dateThreshold = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+            break;
+          case "year":
+            dateThreshold = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+            break;
+          default:
+            dateThreshold = new Date(0); // Show all if unknown filter
+        }
+
+        if (alarmDate < dateThreshold) return false;
+      }
+
       return true;
     });
   }, [alarms, filters]);

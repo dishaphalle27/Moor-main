@@ -81,9 +81,11 @@ export default function AlarmFiltersComponent({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Severities</SelectItem>
-                  <SelectItem value="critical">Critical</SelectItem>
-                  <SelectItem value="warning">Warning</SelectItem>
-                  <SelectItem value="info">Info</SelectItem>
+                  <SelectItem value="4">4-Critical</SelectItem>
+                  <SelectItem value="3">3-High</SelectItem>
+                  <SelectItem value="2">2-Medium</SelectItem>
+                  <SelectItem value="1">1-Low</SelectItem>
+                  <SelectItem value="0">0-Diagnostic</SelectItem>
                 </SelectContent>
               </Select>
             </div>
