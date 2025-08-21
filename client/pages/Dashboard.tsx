@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Info } from "lucide-react";
 import UnitStatus from "@/components/dashboard/UnitStatus";
-import ActiveSystemAlerts from "@/components/dashboard/ActiveSystemAlerts";
+import RecentAlarms from "@/components/dashboard/RecentAlarms";
 import { apiService } from "@/lib/api";
 
 interface UnitStatusData {
@@ -149,8 +149,8 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Active System Alerts */}
-      <ActiveSystemAlerts />
+      {/* Recent Alarms */}
+      <RecentAlarms />
     </div>
   );
 }

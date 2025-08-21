@@ -8,28 +8,37 @@ export interface DatabaseConfig {
   database: string;
 }
 
-const defaultConfig: DatabaseConfig = {
-  host: '127.0.0.1',
+const baseConfig = {
+  host: 'localhost',
   port: 3306,
   user: 'root',
   password: 'Disha271003',
-  database: 'cc_dw'
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
+  connectTimeout: 60000
 };
 
-let pool: mysql.Pool | null = null;
+let pools: Record<string, mysql.Pool> = {};
 
-export function createDatabaseConnection(): mysql.Pool {
-  if (pool) return pool;
+export function getDatabasePool(database: string = 'cc_dw'): mysql.Pool {
+  if (!pools[database]) {
+    pools[database] = mysql.createPool({
+      ...baseConfig,
+      database
+    });
+  }
+  return pools[database];
+}
 
-  pool = mysql.createPool({
-    ...defaultConfig,
-    waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0,
-    connectTimeout: 60000  // ✅ use connectTimeout instead of acquireTimeout
-  });
-
-  return pool;
+export async function queryDatabase(database: string, query: string, params?: any[]): Promise<any[]> {
+  try {
+    const pool = getDatabasePool(database);
+    const [rows] = await pool.execute(query, params || []);
+    return rows as any[];
+  } catch (error) {
+    throw error;
+  }
 }
 
 export async function testDatabaseConnection(): Promise<boolean> {
@@ -42,11 +51,4 @@ export async function testDatabaseConnection(): Promise<boolean> {
     console.error('Database connection failed:', error);
     return false;
   }
-}
-
-export function getDatabasePool(): mysql.Pool {
-  if (!pool) {
-    pool = createDatabaseConnection();
-  }
-  return pool;
 }

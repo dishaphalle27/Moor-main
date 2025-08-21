@@ -1,5 +1,5 @@
-// API base URL - requires Flask backend to be running locally
-const API_BASE_URL = 'http://localhost:5000/api';
+// API base URL - uses Flask backend with real MySQL data
+const API_BASE_URL = 'http://127.0.0.1:5000/api';
 
 // API response types
 export interface ApiResponse<T> {
@@ -71,11 +71,7 @@ class ApiService {
       return data;
     } catch (error) {
       if (error instanceof TypeError && error.message.includes('Failed to fetch')) {
-        if (this.isCloudEnvironment()) {
-          throw new Error('Cannot connect to Flask backend from cloud environment. Please run the dashboard locally to connect to your MySQL databases.');
-        } else {
-          throw new Error('Flask backend is not running. Please start the Flask server at http://localhost:5000');
-        }
+        throw new Error('Backend server is not running or not accessible. Please check if the development server is running.');
       }
       console.error(`API Error for ${url}:`, error);
       throw error;

@@ -7,8 +7,8 @@ export default defineConfig({
     host: "::",
     port: 8080,
     proxy: {
-      // Proxy /api calls to your backend Express server running on 3000
-      "/api": "http://localhost:3000",
+      // Proxy /api calls to Flask backend with real MySQL data
+      "/api": "http://127.0.0.1:5000/api",
     },
     fs: {
       allow: ["./client", "./shared"],
@@ -26,5 +26,3 @@ export default defineConfig({
     },
   },
 });
-
-
